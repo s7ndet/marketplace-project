@@ -10,6 +10,12 @@ resource "yandex_storage_bucket" "raw" {
   access_key = var.access_key
   secret_key = var.secret_key
   acl        = "private"
+  cors_rule {
+    allowed_headers = ["*"]
+    allowed_methods = ["PUT"]
+    allowed_origins = ["*"]
+    max_age_seconds = 3000
+  }
   lifecycle_rule {
     id      = "delete-temp"
     enabled = true

@@ -6,6 +6,21 @@ variable "cluster_sa" { type = string }
 variable "node_sa" { type = string }
 variable "nodes" { type = number }
 
+variable "node_zones" {
+  type    = list(string)
+  default = ["a"]
+}
+
+variable "disk_type" {
+  type    = string
+  default = "network-hdd"
+}
+
+variable "disk_size" {
+  type    = number
+  default = 30
+}
+
 resource "yandex_kubernetes_cluster" "this" {
   name                    = "${var.name}-k8s"
   network_id              = var.network_id
@@ -33,11 +48,11 @@ resource "yandex_kubernetes_node_group" "this" {
       memory = 4
     }
     boot_disk {
-      type = "network-hdd"
-      size = 30
+      type = var.disk_type
+      size = var.disk_size
     }
     network_interface {
-      subnet_ids         = [var.subnets["a"]]
+      subnet_ids         = [for z in var.node_zones : var.subnets[z]]
       security_group_ids = [var.sg_id]
       nat                = false
     }
@@ -47,8 +62,11 @@ resource "yandex_kubernetes_node_group" "this" {
     fixed_scale { size = var.nodes }
   }
   allocation_policy {
-    location {
-      zone = "ru-central1-a"
+    dynamic "location" {
+      for_each = var.node_zones
+      content {
+        zone = "ru-central1-${location.value}"
+      }
     }
   }
 }

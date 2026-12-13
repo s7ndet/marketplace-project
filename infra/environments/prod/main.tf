@@ -48,7 +48,7 @@ module "db" {
   name       = local.name
   network_id = module.vpc.network_id
   subnets    = module.vpc.private_subnets
-  zones      = ["a", "b"]
+  zones      = ["a", "d"]
   preset     = "s2.micro"
   sg_id      = module.vpc.sg.db
   password   = var.db_password
@@ -62,7 +62,25 @@ module "k8s" {
   sg_id      = module.vpc.sg.k8s
   cluster_sa = module.iam.sa["k8s-cluster"]
   node_sa    = module.iam.sa["k8s-nodes"]
-  nodes      = 3
+  nodes      = 2
+  node_zones = ["a", "d"]
+}
+
+module "alb" {
+  source     = "../../modules/alb"
+  name       = local.name
+  network_id = module.vpc.network_id
+  sg_id      = module.vpc.sg.alb
+  zones = {
+    a = module.vpc.public_subnet_id
+    d = module.vpc.private_subnets["d"]
+  }
+  node_group_instance_group_id = module.k8s.node_group_instance_group_id
+}
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+  name   = local.name
 }
 
 resource "yandex_container_registry" "this" { name = local.name }
@@ -104,19 +122,4 @@ resource "yandex_function_trigger" "upload" {
     id                 = yandex_function.moderation.id
     service_account_id = module.iam.sa["functions"]
   }
-}
-
-output "registry_id" { value = yandex_container_registry.this.id }
-output "db_host" { value = module.db.host }
-output "raw_bucket" { value = module.storage.raw }
-output "processed_bucket" { value = module.storage.processed }
-output "public_subnet_id" { value = module.vpc.public_subnet_id }
-output "alb_sg_id" { value = module.vpc.sg.alb }
-output "app_access_key" {
-  value     = module.iam.app_access_key
-  sensitive = true
-}
-output "app_secret_key" {
-  value     = module.iam.app_secret_key
-  sensitive = true
 }
