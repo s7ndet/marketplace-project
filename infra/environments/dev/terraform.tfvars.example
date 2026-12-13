@@ -1,0 +1,7 @@
+cloud_id      = "..."
+folder_id     = "..."
+sa_key_file   = "../../../key.json"
+tf_access_key = "..."
+tf_secret_key = "..."
+db_password   = "..."
+api_cidrs     = ["ВАШ_IP/32"]

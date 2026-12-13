@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  annotations:
+    ingress.alb.yc.io/subnets: "__PUBLIC_SUBNET_ID__"
+    ingress.alb.yc.io/security-groups: "__ALB_SG_ID__"
+    ingress.alb.yc.io/external-ipv4-address: auto
+    ingress.alb.yc.io/group-name: shop
+spec:
+  tls:
+    - hosts: ["__DOMAIN__"]
+      secretName: yc-certmgr-cert-id-__CERT_ID__
+  rules:
+    - host: "__DOMAIN__"
+      http:
+        paths:
+          - {path: /products, pathType: Prefix, backend: {service: {name: catalog, port: {number: 80}}}}
+          - {path: /orders, pathType: Prefix, backend: {service: {name: order, port: {number: 80}}}}
+          - {path: /reviews, pathType: Prefix, backend: {service: {name: review, port: {number: 80}}}}

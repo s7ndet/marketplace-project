@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: order}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: order}}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata: {labels: {app: order}}
+    spec:
+      containers:
+        - name: order
+          image: cr.yandex/__REGISTRY__/order:__TAG__
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: shop-config}
+            - secretRef: {name: shop-secret}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: order}
+spec:
+  type: NodePort
+  selector: {app: order}
+  ports: [{port: 80, targetPort: 8000}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: order}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: order}
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 60}
