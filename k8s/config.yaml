@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: shop-config}
+data:
+  CATALOG_URL: "http://catalog"
+  RAW_BUCKET: "__RAW_BUCKET__"
+  PROCESSED_BUCKET: "__PROCESSED_BUCKET__"

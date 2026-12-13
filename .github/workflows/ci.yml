@@ -1,0 +1,47 @@
+name: ci-cd
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: hashicorp/setup-terraform@v3
+      - run: pip install ruff pytest && ruff check . && pytest -q
+      - run: terraform fmt -check -recursive infra
+      - run: |
+          for e in dev prod; do
+            terraform -chdir=infra/environments/$e init -backend=false
+            terraform -chdir=infra/environments/$e validate
+          done
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {service: [catalog, order, review]}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "$KEY" | docker login -u json_key --password-stdin cr.yandex
+        env: {KEY: "${{ secrets.YC_SA_KEY }}"}
+      - run: |
+          IMAGE=cr.yandex/${{ vars.REGISTRY_ID }}/${{ matrix.service }}:${{ github.sha }}
+          docker build --build-arg SERVICE=${{ matrix.service }} -t $IMAGE services
+          docker push $IMAGE
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i $HOME/yc -n
+          echo "$HOME/yc/bin" >> $GITHUB_PATH
+      - run: |
+          echo "$KEY" > key.json
+          yc config set service-account-key key.json
+          yc managed-kubernetes cluster get-credentials ${{ vars.CLUSTER_NAME }} --external --folder-id ${{ vars.FOLDER_ID }}
+          sed -i "s|__REGISTRY__|${{ vars.REGISTRY_ID }}|; s|__TAG__|${{ github.sha }}|" k8s/{catalog,order,review}.yaml
+          kubectl apply -f k8s/catalog.yaml -f k8s/order.yaml -f k8s/review.yaml
+          for s in catalog order review; do kubectl rollout status deploy/$s --timeout=180s; done
+        env: {KEY: "${{ secrets.YC_SA_KEY }}"}
