@@ -32,9 +32,9 @@ resource "yandex_kubernetes_node_group" "this" {
       cores  = 2
       memory = 4
     }
-    boot_disk {
-      type = "network-ssd"
-      size = 64
+        boot_disk {
+      type = "network-hdd"
+      size = 30
     }
     network_interface {
       subnet_ids         = [var.subnets["a"]]
@@ -47,6 +47,8 @@ resource "yandex_kubernetes_node_group" "this" {
     fixed_scale { size = var.nodes }
   }
   allocation_policy {
-    location { zone = "ru-central1-a" }
+    location {
+      zone = "ru-central1-a"
+    }
   }
 }
