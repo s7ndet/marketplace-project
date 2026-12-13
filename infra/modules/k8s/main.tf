@@ -32,7 +32,7 @@ resource "yandex_kubernetes_node_group" "this" {
       cores  = 2
       memory = 4
     }
-        boot_disk {
+    boot_disk {
       type = "network-hdd"
       size = 30
     }
