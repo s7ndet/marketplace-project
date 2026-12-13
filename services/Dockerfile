@@ -7,7 +7,7 @@ ARG SERVICE
 COPY --from=build /install /usr/local
 WORKDIR /app
 COPY common ./common
-COPY ${SERVICE}/main.py .
+COPY ${SERVICE}/ .
 ADD https://storage.yandexcloud.net/cloud-certs/CA.pem /app/ca.pem
 RUN chmod 644 /app/ca.pem
 USER 10001

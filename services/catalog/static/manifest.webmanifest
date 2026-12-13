@@ -1,0 +1,2 @@
+{"name":"OneMart","short_name":"OneMart","description":"Маркетплейс Астаны","lang":"ru","start_url":"/products/ui","scope":"/products/","display":"standalone","orientation":"portrait","background_color":"#ffffff","theme_color":"#ff6a13",
+"icons":[{"src":"/products/static/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"/products/static/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
