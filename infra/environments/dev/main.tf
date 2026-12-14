@@ -48,7 +48,7 @@ module "db" {
   name       = local.name
   network_id = module.vpc.network_id
   subnets    = module.vpc.private_subnets
-  zones      = ["a"]
+    zones      = ["a", "d"]
   preset     = "b2.medium"
   sg_id      = module.vpc.sg.db
   password   = var.db_password
